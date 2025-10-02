@@ -1,8 +1,8 @@
 version: "3.9"
 
-# Create a .env file next to this compose file with at least:
-# CUSTOM_USER=patrick
-# PASSWORD=change-me-to-a-long-unique-pass
+# Create a .env file next to this compose file (see .env.example for all options):
+# cp .env.example .env
+# Then edit .env with your preferred settings
 
 services:
   # ===== Mode A: Docker-in-Docker (DinD) =====
@@ -14,21 +14,21 @@ services:
     security_opt:
       - seccomp:unconfined
     environment:
-      - PUID=1000
-      - PGID=1000
-      - TZ=America/New_York
-      - LC_ALL=en_US.UTF-8
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/New_York}
+      - LC_ALL=${LC_ALL:-en_US.UTF-8}
       - CUSTOM_USER=${CUSTOM_USER}
       - PASSWORD=${PASSWORD}
-      - START_DOCKER=true         # start DinD inside the container
-      - UMASK=002
+      - START_DOCKER=${START_DOCKER:-true}
+      - UMASK=${UMASK:-002}
     volumes:
-      - ./config:/config          # persists home/config
-      - ./docker-data:/var/lib/docker   # persists inner Docker images/containers
+      - ./config:/config # persists home/config
+      - ./docker-data:/var/lib/docker # persists inner Docker images/containers
     ports:
-      - "127.0.0.1:3000:3000"     # HTTP (non-HTTPS features may be limited)
-      - "127.0.0.1:3001:3001"     # HTTPS (use this)
-    shm_size: "2gb"               # GUI apps need large /dev/shm
+      - "127.0.0.1:${KALI_HTTP_PORT:-3000}:3000" # HTTP (non-HTTPS features may be limited)
+      - "127.0.0.1:${KALI_HTTPS_PORT:-3001}:3001" # HTTPS (use this)
+    shm_size: "${SHM_SIZE:-2gb}" # GUI apps need large /dev/shm
     restart: unless-stopped
     # On Apple Silicon, prefer native arm64. If you must run x86-only tools, uncomment:
     # platform: linux/amd64
@@ -42,21 +42,21 @@ services:
     security_opt:
       - seccomp:unconfined
     environment:
-      - PUID=1000
-      - PGID=1000
-      - TZ=America/New_York
-      - LC_ALL=en_US.UTF-8
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/New_York}
+      - LC_ALL=${LC_ALL:-en_US.UTF-8}
       - CUSTOM_USER=${CUSTOM_USER}
       - PASSWORD=${PASSWORD}
-      - START_DOCKER=false        # don't start DinD; use host docker instead
-      - UMASK=002
+      - START_DOCKER=${START_DOCKER:-false}
+      - UMASK=${UMASK:-002}
     volumes:
       - ./config:/config
-      - /var/run/docker.sock:/var/run/docker.sock  # control host Docker
+      - /var/run/docker.sock:/var/run/docker.sock # control host Docker
     ports:
-      - "127.0.0.1:3000:3000"
-      - "127.0.0.1:3001:3001"
-    shm_size: "2gb"
+      - "127.0.0.1:${KALI_HTTP_PORT:-3000}:3000"
+      - "127.0.0.1:${KALI_HTTPS_PORT:-3001}:3001"
+    shm_size: "${SHM_SIZE:-2gb}"
     restart: unless-stopped
     # On Apple Silicon, force x86 emulation only if needed:
     # platform: linux/amd64

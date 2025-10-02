@@ -1,0 +1,77 @@
+version: "3.8"
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: skynet-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-skynet}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - skynet
+
+  # Memgraph with MAGE
+  memgraph:
+    image: memgraph/memgraph-mage:latest
+    container_name: skynet-memgraph
+    restart: unless-stopped
+    ports:
+      - "${MEMGRAPH_PORT:-7687}:7687"
+      - "${MEMGRAPH_HTTP_PORT:-7444}:7444"
+    volumes:
+      - memgraph_data:/var/lib/memgraph
+      - memgraph_log:/var/log/memgraph
+      - memgraph_etc:/etc/memgraph
+    entrypoint: ["/usr/lib/memgraph/memgraph"]
+    command:
+      - "--log-level=INFO"
+      - "--also-log-to-stderr"
+    healthcheck:
+      test: ["CMD-SHELL", "echo 'RETURN 1;' | mgconsole || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - skynet
+
+  # Memgraph Lab (Visual Interface)
+  memgraph-lab:
+    image: memgraph/lab:latest
+    container_name: skynet-memgraph-lab
+    restart: unless-stopped
+    ports:
+      - "${MEMGRAPH_LAB_PORT:-3000}:3000"
+    environment:
+      - QUICK_CONNECT_MG_HOST=memgraph
+      - QUICK_CONNECT_MG_PORT=7687
+    depends_on:
+      memgraph:
+        condition: service_healthy
+    networks:
+      - skynet
+
+networks:
+  skynet:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+  memgraph_data:
+    driver: local
+  memgraph_log:
+    driver: local
+  memgraph_etc:
+    driver: local
